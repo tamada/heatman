@@ -18,7 +18,8 @@ fi
 echo "$PREV_VERSION -> $VERSION  (${PREV_VERSION//-/--} -> ${VERSION//-/--})"
 
 for i in README.md docs/content/_index.md ; do 
-    sed -e "s#Version-v${PREV_VERSION//-/--}-information#Version-v${VERSION//-/--}-information#g" \
+    sed -e "s#Version-v${PREV_VERSION//-/--}-green#Version-v${VERSION//-/--}-green#g" \
+        -e "s#heatman = \"${PREV_VERSION}\"#heatman = \"${VERSION}\"#g" \
         -e "s#tag/v${PREV_VERSION}#tag/v${VERSION}#g" \
         -e "s#heatman:${PREV_VERSION}#heatman:${VERSION}#g" \
         -e "s#crates.io-v${PREV_VERSION}#crates.io-v${VERSION}#g" \

@@ -6,7 +6,7 @@ title: ":house: Home"
 [![build](https://github.com/tamada/heatman/actions/workflows/build.yaml/badge.svg)](https://github.com/tamada/heatman/actions/workflows/build.yaml)
 [![Coverage Status](https://coveralls.io/repos/github/tamada/heatman/badge.svg?branch=main)](https://coveralls.io/github/tamada/heatman?branch=main)
 
-[![Version](https://img.shields.io/badge/Version-v0.1.0-green)](https://github.com/tamada/heatman/releases/tag/v0.1.1)
+[![Version](https://img.shields.io/badge/Version-v0.1.1-green)](https://github.com/tamada/heatman/releases/tag/v0.1.1)
 [![License](https://img.shields.io/badge/License-MIT-green)](https://github.com/tamada/heatman/blob/main/LICENSE)
 {{< /keywordList >}}
 
@@ -23,5 +23,6 @@ Heatmap generator for visualizing data in a matrix format.
 - Generate heatmaps from csv files,
 - Support for assistant lines to enhance readability,
 - Customizable pixel size for cells,
+- Choose the color of the heatmap from the preset colors or any two colors,
 - Specify the order of data to be plotted, and
 - Output images in PNG format.
