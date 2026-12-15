@@ -6,8 +6,7 @@ date: 2026-03-27
 ## 🍺 Homebrew
 
 ```sh
-$ brew tap tamada/brew
-$ brew install heatman
+$ brew install tamada/tap/heatman
 ```
 
 ## 💪 Build from source codes
