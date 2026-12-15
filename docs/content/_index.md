@@ -23,5 +23,6 @@ Heatmap generator for visualizing data in a matrix format.
 - Generate heatmaps from csv files,
 - Support for assistant lines to enhance readability,
 - Customizable pixel size for cells,
+- Choose the color of the heatmap from the preset colors or any two colors,
 - Specify the order of data to be plotted, and
 - Output images in PNG format.

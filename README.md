@@ -17,6 +17,7 @@ Heatmap generator for visualizing data in a matrix format.
 - Generate heatmaps from csv files,
 - Support for assistant lines to enhance readability,
 - Customizable pixel size for cells,
+- Choose the color of the heatmap from the preset colors or any two colors,
 - Specify the order of data to be plotted, and
 - Output images in PNG format.
 
@@ -46,6 +47,23 @@ heatman testdata/sample.csv
 The resultant image is as follows:
 
 ![heatman.png](https://github.com/tamada/heatman/raw/main/assets/images/heatman.png)
+
+### 🎨 Colors
+
+The `-c`/`--color` option specifies the color of the heatmap and the scaler.
+
+| Value | Minimum (0.0) | Maximum (1.0) |
+|---|---|---|
+| `full-color` (default) | blue | red (through the hue) |
+| `red`, `green`, `blue`, `yellow`, `cyan`, `magenta` | white | the color |
+| `redblack`, `greenblack`, `blueblack`, `yellowblack`, `cyanblack`, `magentablack` | black | the color |
+| `gray` | white | black |
+| `RRGGBB-RRGGBB` (e.g., `ff0000-ffffff`) | the first color | the second color |
+
+```sh
+heatman -c red testdata/sample.csv
+heatman -c ff0000-ffffff testdata/sample.csv
+```
 
 Other usage examples are available in the [CLI interface documentation](cli/README.md).
 
@@ -87,6 +105,28 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 ```
 
 This code is available in the `examples/generate_heatmap_from_csv.rs` file.
+
+### Example 2: Choosing the color
+
+`ColorMap` parses the same values as the `--color` option of the CLI.
+
+```rust
+use heatman::{ColorMap, Heatmap, DataLoader};
+use image::{ImageBuffer, Rgba};
+
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let data = DataLoader::load("testdata/sample.csv")
+        .expect("Failed to load data from CSV");
+    let color: ColorMap = "ff0000-ffffff".parse()
+        .expect("Failed to parse the color");
+    let cells = data.convert_with(|value| color.map(value));
+    let context = Heatmap::new(cells, 10);
+    let image: ImageBuffer<Rgba<u8>, Vec<u8>> = context.into();
+    image.save("output.png")
+        .expect("Failed to save heatmap image");
+    Ok(())
+}
+```
 
 ## ℹ️ About
 
