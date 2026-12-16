@@ -1,42 +1,42 @@
 //! Heatman is for generating heatmaps from tabular data.
 //! The library provides core functionality for data processing and heatmap generation, while the CLI handles user input and interaction.
-//! 
+//!
 //! ## Examples
-//! 
+//!
 //! ### Example 1: Generating a heatmap from a CSV file
-//! 
+//!
 //! The simple use case available on `examples/generate_heatmap_from_csv.rs`.
-//! 
+//!
 //! ```rust
 //! use heatman::{Heatmap, Data, DataLoader};
 //! use image::{ImageBuffer, Rgba};
-//! 
+//!
 //! let data = DataLoader::load("testdata/sample.csv") // load data from CSV file
 //!     .expect("Failed to load data from CSV");
 //! let context = Heatmap::new(data, 10);       // create heatmap context with pixel size of 10
 //! let image: ImageBuffer<Rgba<u8>, Vec<u8>> = context.into(); // convert heatmap context into an image
 //! ```
-//! 
+//!
 //! ### Example 2: Generating a scaler
-//! 
+//!
 //! Generate a scaler image with height of 20 pixels, which can be used as a reference for interpreting the heatmap colors.
 //! The example is available on `examples/generate_scaler.rs`.
-//! 
+//!
 //! ```rust
 //! use heatman::{Heatmap, ScalerBuilder};
 //! use image::{ImageBuffer, Rgba};
-//! 
+//!
 //! let data = ScalerBuilder::build_with(20);   // create scaler data with height of 20 pixels
 //! let context = Heatmap::new(data, 1);        // create heatmap context with pixel size of 1 (each cell corresponds to 1 pixel)
 //! let image: ImageBuffer<Rgba<u8>, Vec<u8>> = context.into();
 //! ```
-//! 
+//!
 //! ### Example 3: Specify the order of rows and columns
-//! 
+//!
 //! ```rust
 //! use heatman::{DataLoader, Order, Data, Heatmap};
 //! use image::{ImageBuffer, Rgba};
-//! 
+//!
 //! let data = DataLoader::load("testdata/jaccard.csv")
 //!     .expect("Failed to load data from CSV");
 //! let order = Order::load_symmetric("testdata/header.csv")
@@ -50,7 +50,7 @@ mod color;
 mod data;
 mod heatmap;
 
-pub use color::{ColorMap, COLOR_NAMES};
+pub use color::{COLOR_NAMES, ColorMap};
 pub use data::{Data, DataLoader, convert};
 pub use heatmap::{Heatmap, Order};
 use std::{fmt::Display, path::PathBuf};
@@ -91,18 +91,19 @@ impl Display for Error {
                     writeln!(f, "Error {}: {}", i + 1, err)?;
                 }
                 Ok(())
-            },
+            }
             Error::Io(e) => write!(f, "IO error: {}", e),
             Error::ParseColor(s, msg) => write!(f, "{s}: Failed to parse color: {}", msg),
             Error::ParseRange(s, msg) => write!(f, "{s}: Failed to parse range: {}", msg),
             Error::ParseFloat(s, e) => write!(f, "{s}: Failed to parse float: {}", e),
             Error::Clap(e) => {
-                if e.kind() == clap::error::ErrorKind::DisplayHelp || e.kind() == clap::error::ErrorKind::DisplayVersion {
+                use clap::error::ErrorKind::*;
+                if e.kind() == DisplayHelp || e.kind() == DisplayVersion {
                     write!(f, "{}", e)
                 } else {
                     write!(f, "Command line argument error: {}", e)
                 }
-            },
+            }
             Error::Image(e) => write!(f, "Image error: {}", e),
             Error::InvalidData(msg) => write!(f, "Invalid data: {}", msg),
             Error::FileNotFound(path) => write!(f, "{}: File not found", path.display()),
@@ -125,11 +126,11 @@ impl ScalerBuilder {
     pub fn build_with(height: usize) -> Data<f64> {
         log::debug!("Generating scaler data with height: {}", height);
         let range = 0_i32..240_i32;
-        let line = range.into_iter()
+        let line = range
+            .into_iter()
             .map(|i| Some(i as f64 / 240.0))
             .collect::<Vec<Option<f64>>>();
-        let table = (0..height)
-            .map(|_| line.clone()).collect::<Vec<Vec<_>>>();
+        let table = (0..height).map(|_| line.clone()).collect::<Vec<Vec<_>>>();
         Data::new(table)
     }
 }
