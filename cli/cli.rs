@@ -1,4 +1,7 @@
-use std::{ops::RangeInclusive, path::{Path, PathBuf}};
+use std::{
+    ops::RangeInclusive,
+    path::{Path, PathBuf},
+};
 
 use clap::{Parser, ValueEnum};
 use heatman::{ColorMap, Data, Error, Order, Result};
@@ -22,12 +25,26 @@ pub enum Mode {
 
 /// Command line arguments for the heatman CLI.
 #[derive(Debug, Parser)]
-#[command(author, version, about = "Heatmap generator for visualizing data in a matrix format.")]
+#[command(
+    author,
+    version,
+    about = "Heatmap generator for visualizing data in a matrix format."
+)]
 pub struct Heatman {
-    #[clap(short, long, default_value = "heatman.png", help = "Destination path for the output image")]
+    #[clap(
+        short,
+        long,
+        default_value = "heatman.png",
+        help = "Destination path for the output image"
+    )]
     dest: PathBuf,
 
-    #[clap(short, long, default_value_t = 0, help = "Assistant line gap in cells. If 0, no assistant line will be drawn.")]
+    #[clap(
+        short,
+        long,
+        default_value_t = 0,
+        help = "Assistant line gap in cells. If 0, no assistant line will be drawn."
+    )]
     assistant_line_gap: usize,
 
     #[clap(short, long, default_value_t = 3, help = "Pixel size of cells")]
@@ -36,7 +53,13 @@ pub struct Heatman {
     #[clap(short, long, value_enum, default_value_t = Mode::Heatmap, help = "Output mode")]
     mode: Mode,
 
-    #[clap(short, long, default_value = "warn", value_enum, help = "Logging level (trace, debug, info, warn, error)")]
+    #[clap(
+        short,
+        long,
+        default_value = "warn",
+        value_enum,
+        help = "Logging level (trace, debug, info, warn, error)"
+    )]
     level: LogLevel,
 
     #[clap(short, long, default_value = "0-1", help = "Specify the value range for the input data.", value_parser = parse_range)]
@@ -61,13 +84,24 @@ The # is the comment line. escape the # with \\# if you want to use it as a name
 If not provided, the order will be determined by the order of the data in the input files.")]
     order: Option<PathBuf>,
 
-    #[clap(long, help = "The file describing the order of the rows to be plotted.", requires = "column_order")]
+    #[clap(
+        long,
+        help = "The file describing the order of the rows to be plotted.",
+        requires = "column_order"
+    )]
     row_order: Option<PathBuf>,
 
-    #[clap(long, help = "The file describing the order of the columns to be plotted.", requires = "row_order")]
+    #[clap(
+        long,
+        help = "The file describing the order of the columns to be plotted.",
+        requires = "row_order"
+    )]
     column_order: Option<PathBuf>,
 
-    #[clap(index = 1, help = "Input files containing the data to be plotted. The csv file should contain the row and column header.")]
+    #[clap(
+        index = 1,
+        help = "Input files containing the data to be plotted. The csv file should contain the row and column header."
+    )]
     input_file: Option<PathBuf>,
 }
 
@@ -84,24 +118,29 @@ pub enum LogLevel {
 fn parse_range(s: &str) -> std::result::Result<RangeInclusive<f64>, String> {
     let parts: Vec<&str> = s.split('-').collect();
     if parts.len() != 2 {
-        return Err(format!("{s}: The range should be specified as '10-50' with a hyphen"));
+        return Err(format!(
+            "{s}: The range should be specified as '10-50' with a hyphen"
+        ));
     }
-    
-    let start = parts[0].parse::<f64>()
+
+    let start = parts[0]
+        .parse::<f64>()
         .map_err(|e| format!("{s}: Failed to parse start value: {}", e))?;
-    let end = parts[1].parse::<f64>()
+    let end = parts[1]
+        .parse::<f64>()
         .map_err(|e| format!("{s}: Failed to parse end value: {}", e))?;
-    
+
     if start > end {
-        return Err(format!("{s}: Start value must be less than or equal to end value"));
+        return Err(format!(
+            "{s}: Start value must be less than or equal to end value"
+        ));
     }
-    
+
     Ok(start..=end)
 }
 
 fn parse_color(s: &str) -> std::result::Result<ColorMap, String> {
-    s.parse::<ColorMap>()
-        .map_err(|e| e.to_string())
+    s.parse::<ColorMap>().map_err(|e| e.to_string())
 }
 
 fn init_log(level: &LogLevel) {
@@ -119,8 +158,12 @@ fn init_log(level: &LogLevel) {
 
 fn input_file_required(h: Heatman) -> Result<Heatman> {
     if h.input_file.is_none() {
-        Err(Error::InvalidData("Input file must be specified in heatmap mode".to_string()))
-    } else if let Some(path) = &h.input_file && !path.exists() {
+        Err(Error::InvalidData(
+            "Input file must be specified in heatmap mode".to_string(),
+        ))
+    } else if let Some(path) = &h.input_file
+        && !path.exists()
+    {
         Err(Error::FileNotFound(path.clone()))
     } else {
         Ok(h)
@@ -134,15 +177,17 @@ impl Heatman {
         match self.mode {
             Mode::Scaler => {
                 if self.input_file.is_some() {
-                    Err(Error::InvalidData("Input file should not be specified in scaler mode".to_string()))
+                    Err(Error::InvalidData(
+                        "Input file should not be specified in scaler mode".to_string(),
+                    ))
                 } else {
                     Ok(self)
                 }
-            },
+            }
             Mode::Heatmap => input_file_required(self),
             Mode::Rows | Mode::Columns => input_file_required(self),
             #[cfg(debug_assertions)]
-            Mode::GenerateCompletions => Ok(self),  
+            Mode::GenerateCompletions => Ok(self),
         }
     }
 
@@ -155,7 +200,9 @@ impl Heatman {
     pub fn order<T: PartialEq>(&self, data: &Data<T>) -> Result<Order> {
         if let Some(order_path) = &self.order {
             Order::load_symmetric(order_path)
-        } else if let (Some(row_order_path), Some(col_order_path)) = (&self.row_order, &self.column_order) {
+        } else if let (Some(row_order_path), Some(col_order_path)) =
+            (&self.row_order, &self.column_order)
+        {
             Order::load_asymmetric(row_order_path, col_order_path)
         } else {
             Ok(Order::Asymmetric(data.row_headers(), data.col_headers()))

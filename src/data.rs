@@ -1,7 +1,7 @@
-use std::ops::RangeInclusive;
-use std::path::Path;
 use image::Rgba;
 use palette::{Hsv, IntoColor, Srgb};
+use std::ops::RangeInclusive;
+use std::path::Path;
 
 use crate::{Error, Result};
 
@@ -59,7 +59,7 @@ fn is_symmetic<T: PartialEq>(cells: &[Vec<Option<T>>], rows: usize, cols: usize)
                     if upper != lower {
                         return Layout::Dense;
                     }
-                },
+                }
                 _ => return Layout::Dense,
             }
         }
@@ -74,8 +74,16 @@ impl<T: PartialEq> Data<T> {
     }
 
     /// Creates a new `Data` instance with specified row and column headers.
-    pub fn new_with_headers(row_headers: Vec<String>, col_headers: Vec<String>, cells: Vec<Vec<Option<T>>>) -> Self {
-        let layout = find_layout(&cells, cells.len(), cells.iter().map(|row| row.len()).max().unwrap_or(0));
+    pub fn new_with_headers(
+        row_headers: Vec<String>,
+        col_headers: Vec<String>,
+        cells: Vec<Vec<Option<T>>>,
+    ) -> Self {
+        let layout = find_layout(
+            &cells,
+            cells.len(),
+            cells.iter().map(|row| row.len()).max().unwrap_or(0),
+        );
         Data {
             row_headers: Headers { items: row_headers },
             col_headers: Headers { items: col_headers },
@@ -110,18 +118,24 @@ impl<T: PartialEq> Data<T> {
         if self.row_headers.is_empty() {
             self.cells.len()
         } else {
-            self.row_headers.items.iter().filter(|&h| !is_assistant_line(h)).count()
-        } 
+            self.row_headers
+                .items
+                .iter()
+                .filter(|&h| !is_assistant_line(h))
+                .count()
+        }
     }
 
     /// Returns the number of logical columns in the data.
     fn cols(&self) -> usize {
         if self.col_headers.is_empty() {
-            self.cells.iter()
-                .map(|row| row.len())
-                .max().unwrap_or(0)
+            self.cells.iter().map(|row| row.len()).max().unwrap_or(0)
         } else {
-            self.col_headers.items.iter().filter(|&h| !is_assistant_line(h)).count()
+            self.col_headers
+                .items
+                .iter()
+                .filter(|&h| !is_assistant_line(h))
+                .count()
         }
     }
 
@@ -168,7 +182,12 @@ impl<T: PartialEq> Data<T> {
     /// If the layout is symmetric or triangular and the cell is not found at (row_name, col_name), it tries to find the cell at (col_name, row_name).
     pub fn cell_of(&self, row_name: &str, col_name: &str) -> Option<&T> {
         let value = get_cell_of(self, row_name, col_name);
-        if value.is_none() && matches!(self.layout, Layout::Symmetric | Layout::UpperTriangular | Layout::LowerTriangular) {
+        if value.is_none()
+            && matches!(
+                self.layout,
+                Layout::Symmetric | Layout::UpperTriangular | Layout::LowerTriangular
+            )
+        {
             get_cell_of(self, col_name, row_name)
         } else {
             value
@@ -177,27 +196,46 @@ impl<T: PartialEq> Data<T> {
 
     /// Converts the data type to another type that implements `From<T>`.
     pub fn convert<U: From<T>>(self) -> Data<U> {
-        let cells = self.cells.into_iter()
-            .map(|row| row.into_iter()
-                .map(|cell| cell.map(|v| v.into()))
-                .collect::<Vec<Option<U>>>())
+        let cells = self
+            .cells
+            .into_iter()
+            .map(|row| {
+                row.into_iter()
+                    .map(|cell| cell.map(|v| v.into()))
+                    .collect::<Vec<Option<U>>>()
+            })
             .collect::<Vec<Vec<Option<U>>>>();
-        Data { row_headers: self.row_headers, col_headers: self.col_headers, cells, layout: self.layout }
+        Data {
+            row_headers: self.row_headers,
+            col_headers: self.col_headers,
+            cells,
+            layout: self.layout,
+        }
     }
 
     /// Converts the data type using the specified function.
     pub fn convert_with<U, F: Fn(T) -> U>(self, f: F) -> Data<U> {
-        let cells = self.cells.into_iter()
-            .map(|row| row.into_iter()
-                .map(|cell| cell.map(&f))
-                .collect::<Vec<Option<U>>>())
+        let cells = self
+            .cells
+            .into_iter()
+            .map(|row| {
+                row.into_iter()
+                    .map(|cell| cell.map(&f))
+                    .collect::<Vec<Option<U>>>()
+            })
             .collect::<Vec<Vec<Option<U>>>>();
-        Data { row_headers: self.row_headers, col_headers: self.col_headers, cells, layout: self.layout }
+        Data {
+            row_headers: self.row_headers,
+            col_headers: self.col_headers,
+            cells,
+            layout: self.layout,
+        }
     }
 
     /// Reorders the data based on the specified order.
-    pub fn reorder(self, order: &crate::Order) -> Self 
-        where T: Clone
+    pub fn reorder(self, order: &crate::Order) -> Self
+    where
+        T: Clone,
     {
         let layout = self.layout().clone();
         log::debug!("Reordering data with order: layout: {layout:?}");
@@ -206,8 +244,14 @@ impl<T: PartialEq> Data<T> {
         let col_headers: Vec<String> = order.columns().cloned().collect();
 
         let mut new_cells = Vec::new();
-        let filtered_rows: Vec<_> = row_headers.iter().filter(|&h| !is_assistant_line(h)).collect();
-        let filtered_cols: Vec<_> = col_headers.iter().filter(|&h| !is_assistant_line(h)).collect();
+        let filtered_rows: Vec<_> = row_headers
+            .iter()
+            .filter(|&h| !is_assistant_line(h))
+            .collect();
+        let filtered_cols: Vec<_> = col_headers
+            .iter()
+            .filter(|&h| !is_assistant_line(h))
+            .collect();
 
         for (i, row_name) in filtered_rows.into_iter().enumerate() {
             let mut new_row = Vec::new();
@@ -243,7 +287,11 @@ impl DataLoader {
     /// Loads data from the specified path, scaling values to the specified range.
     pub fn with<P: AsRef<Path>>(path: P, range: &RangeInclusive<f64>) -> Result<Data<f64>> {
         let path = path.as_ref();
-        log::debug!("Loading data from: {} with range: {:?}", path.display(), range);
+        log::debug!(
+            "Loading data from: {} with range: {:?}",
+            path.display(),
+            range
+        );
         if !path.exists() {
             return Err(Error::FileNotFound(path.to_path_buf()));
         }
@@ -251,9 +299,13 @@ impl DataLoader {
             .flexible(true)
             .from_path(path)
             .map_err(Error::Csv)?;
-        let col_headers = rdr.headers()
+        let col_headers = rdr
+            .headers()
             .map_err(Error::Csv)?
-            .iter().skip(1).map(|s| s.to_string()).collect();
+            .iter()
+            .skip(1)
+            .map(|s| s.to_string())
+            .collect();
         let mut row_headers = Vec::new();
         let mut cells = Vec::new();
         let mut errs = Vec::new();
@@ -266,7 +318,9 @@ impl DataLoader {
                 }
             };
             row_headers.push(record.get(0).unwrap_or("").to_string());
-            let row = record.iter().skip(1)
+            let row = record
+                .iter()
+                .skip(1)
                 .map(|s| {
                     let value = match s.parse::<f64>() {
                         Ok(v) => v,
@@ -276,7 +330,8 @@ impl DataLoader {
                         }
                     };
                     Some(clamp_and_scale(value, range))
-                }).collect();
+                })
+                .collect();
             cells.push(row);
         }
         Ok(Data::new_with_headers(row_headers, col_headers, cells))
@@ -316,7 +371,7 @@ pub struct Headers {
 
 impl Headers {
     /// Creates a pixel-to-index mapping for the headers.
-    /// 
+    ///
     /// If headers are empty, it generates a simple repeated mapping based on `count` and `pixel_size`.
     /// If headers exist, it respects assistant line markers (three or more dashes) to insert gaps (`None`) into the mapping.
     pub fn pixel_mapping(&self, count: usize, pixel_size: usize) -> Vec<Option<usize>> {
@@ -357,7 +412,8 @@ impl Headers {
 
     /// Returns the index of the header item with the specified name, ignoring assistant lines.
     pub fn index_of(&self, name: &str) -> Option<usize> {
-        self.items.iter()
+        self.items
+            .iter()
             .filter(|&item| !is_assistant_line(item))
             .position(|item| item == name)
     }
@@ -388,7 +444,12 @@ mod tests {
     #[test]
     fn test_headers_index_of() {
         let headers = Headers {
-            items: vec!["A".to_string(), "---".to_string(), "B".to_string(), "----".to_string()],
+            items: vec![
+                "A".to_string(),
+                "---".to_string(),
+                "B".to_string(),
+                "----".to_string(),
+            ],
         };
         assert_eq!(headers.index_of("A"), Some(0));
         assert_eq!(headers.index_of("B"), Some(1));
@@ -398,16 +459,13 @@ mod tests {
 
     #[test]
     fn test_asymmetric_reordering_preserves_triangularity() {
-        let cells = vec![
-            vec![Some(1.0), None],
-            vec![Some(2.0), Some(3.0)],
-        ];
+        let cells = vec![vec![Some(1.0), None], vec![Some(2.0), Some(3.0)]];
         let headers = vec!["A".to_string(), "B".to_string()];
         let data = Data::new_with_headers(headers.clone(), headers.clone(), cells);
-        
+
         let order = crate::Order::Asymmetric(headers.clone(), headers.clone());
         let reordered = data.reorder(&order);
-        
+
         // it should still be lower triangular
         assert!(reordered.layout() == &Layout::LowerTriangular);
         assert_eq!(reordered.cell(0, 1), None);
@@ -415,19 +473,16 @@ mod tests {
 
     #[test]
     fn test_symmetric_reordering_of_triangular() {
-        let cells = vec![
-            vec![Some(1.0), None],
-            vec![Some(2.0), Some(3.0)],
-        ];
+        let cells = vec![vec![Some(1.0), None], vec![Some(2.0), Some(3.0)]];
         let headers = vec!["A".to_string(), "B".to_string()];
         let data = Data::new_with_headers(headers.clone(), headers.clone(), cells);
-        
+
         // Reverse order
         let mut reversed = headers.clone();
         reversed.reverse();
         let order = crate::Order::Symmetric(reversed);
         let reordered = data.reorder(&order);
-        
+
         // Original: (A,A)=1.0, (A,B)=None, (B,A)=2.0, (B,B)=3.0
         // New headers: [B, A]
         // (B,B)=3.0, (B,A)=2.0, (A,B)=None (but symmetric lookup finds 2.0?), (A,A)=1.0
@@ -465,17 +520,14 @@ mod tests {
 
     #[test]
     fn test_triangular_with_assistant_lines() {
-        let cells = vec![
-            vec![Some(1.0), None],
-            vec![Some(2.0), Some(3.0)],
-        ];
+        let cells = vec![vec![Some(1.0), None], vec![Some(2.0), Some(3.0)]];
         let headers = vec!["A".to_string(), "---".to_string(), "B".to_string()];
         let data = Data::new_with_headers(headers.clone(), headers.clone(), cells);
-        
+
         // rows() and cols() should be 2
         assert_eq!(data.rows(), 2);
         assert_eq!(data.cols(), 2);
-        
+
         // it should still be lower triangular
         assert!(data.layout() == &Layout::LowerTriangular);
     }

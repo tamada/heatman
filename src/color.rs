@@ -1,14 +1,24 @@
+use image::Rgba;
 use std::fmt::Display;
 use std::str::FromStr;
-use image::Rgba;
 
 use crate::{Error, Result};
 
 /// The names of the available colors for [`ColorMap`].
 pub const COLOR_NAMES: [&str; 14] = [
     "full-color",
-    "red", "green", "blue", "yellow", "cyan", "magenta",
-    "redblack", "greenblack", "blueblack", "yellowblack", "cyanblack", "magentablack",
+    "red",
+    "green",
+    "blue",
+    "yellow",
+    "cyan",
+    "magenta",
+    "redblack",
+    "greenblack",
+    "blueblack",
+    "yellowblack",
+    "cyanblack",
+    "magentablack",
     "gray",
 ];
 
@@ -94,8 +104,12 @@ fn rgb_of(channels: &[bool; 3], base: Base, strength: u8) -> [u8; 3] {
 }
 
 fn parse_strength(s: &str, item: &str) -> Result<u8> {
-    item.trim().parse::<u8>()
-        .map_err(|e| Error::ParseColor(s.to_string(), format!("{item}: strength should be an integer between 0 and 255 ({e})")))
+    item.trim().parse::<u8>().map_err(|e| {
+        Error::ParseColor(
+            s.to_string(),
+            format!("{item}: strength should be an integer between 0 and 255 ({e})"),
+        )
+    })
 }
 
 fn parse_hex(s: &str) -> Option<[u8; 3]> {
@@ -107,13 +121,25 @@ fn parse_hex(s: &str) -> Option<[u8; 3]> {
 }
 
 fn parse_named(s: &str, name: &str, range: Option<&str>) -> Result<ColorMap> {
-    let (channels, base) = color_of(name)
-        .ok_or_else(|| Error::ParseColor(s.to_string(), format!("unknown color name (available: {}, or RRGGBB-RRGGBB)", COLOR_NAMES.join(", "))))?;
+    let (channels, base) = color_of(name).ok_or_else(|| {
+        Error::ParseColor(
+            s.to_string(),
+            format!(
+                "unknown color name (available: {}, or RRGGBB-RRGGBB)",
+                COLOR_NAMES.join(", ")
+            ),
+        )
+    })?;
     let (from, to) = match range {
         None => (0, 255),
         Some(range) => {
-            let (from, to) = range.split_once('-')
-                .ok_or_else(|| Error::ParseColor(s.to_string(), "the range should be specified as 'from-to' with a hyphen, e.g., red:0-200".to_string()))?;
+            let (from, to) = range.split_once('-').ok_or_else(|| {
+                Error::ParseColor(
+                    s.to_string(),
+                    "the range should be specified as 'from-to' with a hyphen, e.g., red:0-200"
+                        .to_string(),
+                )
+            })?;
             (parse_strength(s, from)?, parse_strength(s, to)?)
         }
     };
@@ -135,11 +161,16 @@ impl FromStr for ColorMap {
         if name == "full-color" {
             return match range {
                 None => Ok(ColorMap::FullColor),
-                Some(_) => Err(Error::ParseColor(s.to_string(), "full-color does not accept the range".to_string())),
+                Some(_) => Err(Error::ParseColor(
+                    s.to_string(),
+                    "full-color does not accept the range".to_string(),
+                )),
             };
         }
-        if range.is_none() && let Some((from, to)) = name.split_once('-')
-            && let (Some(from), Some(to)) = (parse_hex(from), parse_hex(to)) {
+        if range.is_none()
+            && let Some((from, to)) = name.split_once('-')
+            && let (Some(from), Some(to)) = (parse_hex(from), parse_hex(to))
+        {
             return Ok(ColorMap::Gradient { from, to });
         }
         parse_named(s, name, range)
@@ -150,8 +181,11 @@ impl Display for ColorMap {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
             ColorMap::FullColor => write!(f, "full-color"),
-            ColorMap::Gradient { from, to } => write!(f, "{:02x}{:02x}{:02x}-{:02x}{:02x}{:02x}",
-                from[0], from[1], from[2], to[0], to[1], to[2]),
+            ColorMap::Gradient { from, to } => write!(
+                f,
+                "{:02x}{:02x}{:02x}-{:02x}{:02x}{:02x}",
+                from[0], from[1], from[2], to[0], to[1], to[2]
+            ),
         }
     }
 }
@@ -166,15 +200,42 @@ mod tests {
 
     #[test]
     fn test_parse() {
-        assert_eq!("full-color".parse::<ColorMap>().unwrap(), ColorMap::FullColor);
-        assert_eq!("red".parse::<ColorMap>().unwrap(), gradient([255, 255, 255], [255, 0, 0]));
-        assert_eq!("redblack".parse::<ColorMap>().unwrap(), gradient([0, 0, 0], [255, 0, 0]));
-        assert_eq!("Yellow".parse::<ColorMap>().unwrap(), gradient([255, 255, 255], [255, 255, 0]));
-        assert_eq!("gray".parse::<ColorMap>().unwrap(), gradient([255, 255, 255], [0, 0, 0]));
-        assert_eq!("gray:255-0".parse::<ColorMap>().unwrap(), gradient([0, 0, 0], [255, 255, 255]));
-        assert_eq!("cyanblack:10-200".parse::<ColorMap>().unwrap(), gradient([0, 10, 10], [0, 200, 200]));
-        assert_eq!("blue:55-255".parse::<ColorMap>().unwrap(), gradient([200, 200, 255], [0, 0, 255]));
-        assert_eq!("FF0000-ffffff".parse::<ColorMap>().unwrap(), gradient([255, 0, 0], [255, 255, 255]));
+        assert_eq!(
+            "full-color".parse::<ColorMap>().unwrap(),
+            ColorMap::FullColor
+        );
+        assert_eq!(
+            "red".parse::<ColorMap>().unwrap(),
+            gradient([255, 255, 255], [255, 0, 0])
+        );
+        assert_eq!(
+            "redblack".parse::<ColorMap>().unwrap(),
+            gradient([0, 0, 0], [255, 0, 0])
+        );
+        assert_eq!(
+            "Yellow".parse::<ColorMap>().unwrap(),
+            gradient([255, 255, 255], [255, 255, 0])
+        );
+        assert_eq!(
+            "gray".parse::<ColorMap>().unwrap(),
+            gradient([255, 255, 255], [0, 0, 0])
+        );
+        assert_eq!(
+            "gray:255-0".parse::<ColorMap>().unwrap(),
+            gradient([0, 0, 0], [255, 255, 255])
+        );
+        assert_eq!(
+            "cyanblack:10-200".parse::<ColorMap>().unwrap(),
+            gradient([0, 10, 10], [0, 200, 200])
+        );
+        assert_eq!(
+            "blue:55-255".parse::<ColorMap>().unwrap(),
+            gradient([200, 200, 255], [0, 0, 255])
+        );
+        assert_eq!(
+            "FF0000-ffffff".parse::<ColorMap>().unwrap(),
+            gradient([255, 0, 0], [255, 255, 255])
+        );
     }
 
     #[test]
