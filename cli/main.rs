@@ -49,7 +49,15 @@ where
 mod gencomp;
 
 fn rs_main(args: Vec<String>) -> Result<()> {
-    let heatman: Heatman = Parser::try_parse_from(args).map_err(Error::Clap)?;
+    use clap::error::ErrorKind::{DisplayHelp, DisplayVersion};
+    let heatman: Heatman = match Heatman::try_parse_from(args) {
+        Ok(item) => item,
+        Err(e) if matches!(e.kind(), DisplayHelp | DisplayVersion) => {
+            e.print().map_err(Error::Io)?;
+            return Ok(());
+        }
+        Err(e) => return Err(Error::Clap(e)),
+    };
     let heatman = heatman.validate()?;
     match heatman.mode() {
         cli::Mode::Scaler => generate_scaler(heatman),
