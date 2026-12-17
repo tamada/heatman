@@ -3,6 +3,7 @@ baseurl: https://tamada.github.io/heatman/
 defaultContentLanguage: "en"
 languageCode: "en-us"
 theme: ["github.com/tamada/hugo_theme_mod", "github.com/nunocoracao/blowfish/v2"]
+googleAnalytics4: "G-GPTQ37T84F"
 
 params:
   logo: "icons/heatman.svg"
