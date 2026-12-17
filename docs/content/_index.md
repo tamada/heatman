@@ -26,3 +26,10 @@ Heatmap generator for visualizing data in a matrix format.
 - Choose the color of the heatmap from the preset colors or any two colors,
 - Specify the order of data to be plotted, and
 - Output images in PNG format.
+
+## 🎬 Demo
+
+![demo](https://github.com/tamada/heatman/raw/main/assets/vhs/demo.gif)
+
+The demo shows the generated images in the terminal with [chafa](https://hpjansson.org/chafa/).
+It is recorded by [VHS](https://github.com/charmbracelet/vhs) from [`assets/vhs/demo.tape`](https://github.com/tamada/heatman/blob/main/assets/vhs/demo.tape).
