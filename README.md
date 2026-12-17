@@ -21,6 +21,19 @@ Heatmap generator for visualizing data in a matrix format.
 - Specify the order of data to be plotted, and
 - Output images in PNG format.
 
+## 🎬 Demo
+
+![demo](https://github.com/tamada/heatman/raw/main/assets/vhs/demo.gif)
+
+The demo shows the generated images in the terminal with [chafa](https://hpjansson.org/chafa/).
+It is recorded by [VHS](https://github.com/charmbracelet/vhs) from [`assets/vhs/demo.tape`](assets/vhs/demo.tape).
+To record it again, install VHS and chafa, and run the following commands at the root of the project.
+
+```sh
+cargo build --release
+vhs assets/vhs/demo.tape
+```
+
 ## 🏃 CLI installation & Usage
 
 ### ⚓️ Installation
