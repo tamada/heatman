@@ -10,6 +10,33 @@ permissions:
   contents: write
 
 jobs:
+  # Finds the release notes of the version, .github/release-notes/vX.Y.Z.md.
+  # Without the file, release-start generates the notes from the pull requests.
+  notes:
+    if: startsWith(github.head_ref, 'release/v') && github.event.pull_request.merged == true
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      path: ${{ steps.path.outputs.path }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          ref: main
+
+      - name: Resolve the release notes
+        id: path
+        env:
+          HEAD_REF: ${{ github.head_ref }}
+        run: |
+          path=".github/release-notes/${HEAD_REF#release/}.md"
+          if [ -f "$path" ]; then
+            echo "path=$path" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::$path not found; the notes will be generated"
+          fi
+
   # Tags main and opens a draft release. The version is read from the head branch
   # (release/vX.Y.Z), and comes back in two forms:
   #   outputs.version  0.2.0   for naming the artifacts
@@ -17,6 +44,9 @@ jobs:
   start:
     if: startsWith(github.head_ref, 'release/v') && github.event.pull_request.merged == true
     uses: tamada/.github/.github/workflows/release-start.yaml@d62cfdcbe7cab61d5defe72e9ce36996ee7aece0 # v1.3.0
+    needs: notes
+    with:
+      release-notes: ${{ needs.notes.outputs.path }}
     permissions:
       contents: write
 
