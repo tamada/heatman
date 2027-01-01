@@ -1,4 +1,4 @@
-FROM rust:1-bookworm AS builder
+FROM rust:1-slim-bookworm AS builder
 
 COPY . /app
 WORKDIR /app
