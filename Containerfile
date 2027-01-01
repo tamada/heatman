@@ -1,10 +1,10 @@
-FROM rust:1-bullseye AS builder
+FROM rust:1-bookworm AS builder
 
 COPY . /app
 WORKDIR /app
 RUN    cargo build --release
 
-FROM debian:bullseye-slim
+FROM debian:bookworm-slim
 
 ARG VERSION=0.1.0
 
