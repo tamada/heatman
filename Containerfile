@@ -1,12 +1,12 @@
-FROM rust:1-bullseye AS builder
+FROM rust:1-slim-bookworm AS builder
 
 COPY . /app
 WORKDIR /app
 RUN    cargo build --release
 
-FROM debian:bullseye-slim
+FROM debian:bookworm-slim
 
-ARG VERSION=0.1.0
+ARG VERSION=0.2.0
 
 LABEL   org.opencontainers.image.source=https://github.com/tamada/heatman \
         org.opencontainers.image.version=${VERSION} \
