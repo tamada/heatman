@@ -6,7 +6,7 @@
 [![Version](https://img.shields.io/badge/Version-v0.1.1-green)](https://github.com/tamada/heatman/releases/tag/v0.1.1)
 [![License](https://img.shields.io/badge/License-MIT-green)](https://github.com/tamada/heatman/blob/main/LICENSE)
 
-[![Docker](https://img.shields.io/badge/Docker-ghcr.io/tamada/heatman:0.1.1-blue?logo=docker)](https://github.com/tamada/heatman/pkgs/container/heatman/)
+[![Docker](https://img.shields.io/badge/Docker-quay.io/tama5/heatman:0.1.1-blue?logo=docker)](https://quay.io/repository/tama5/heatman)
 [![crates.io](https://img.shields.io/badge/crates.io-heatman-blue?logo=rust)](https://crates.io/crates/heatman)
 [![Homebrew](https://img.shields.io/badge/Homebrew-tamada/tap/heatman-blue?logo=homebrew)](https://github.com/tamada/homebrew-tap)
 
@@ -85,7 +85,7 @@ Other usage examples are available in the [CLI interface documentation](cli/READ
 You can also use `heatman` via Docker without installing it on your system:
 
 ```sh
-docker run --rm -it -v $PWD:/app ghcr.io/tamada/heatman:latest /app/testdata/sample.csv
+docker run --rm -it -v $PWD:/app quay.io/tama5/heatman:latest /app/testdata/sample.csv
 ```
 
 The details of the Docker image are available in the [Containerfile](Containerfile).

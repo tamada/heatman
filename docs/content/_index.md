@@ -11,7 +11,7 @@ title: ":house: Home"
 {{< /keywordList >}}
 
 {{< keywordList markdownify="true" >}}
-[![Docker](https://img.shields.io/badge/Docker-ghcr.io/tamada/heatman:0.1.1-blue?logo=docker)](https://github.com/tamada/heatman/pkgs/container/heatman/)
+[![Docker](https://img.shields.io/badge/Docker-quay.io/tama5/heatman:0.1.1-blue?logo=docker)](https://quay.io/repository/tama5/heatman)
 [![crates.io](https://img.shields.io/badge/crates.io-heatman-blue?logo=rust)](https://crates.io/crates/heatman)
 [![Homebrew](https://img.shields.io/badge/Homebrew-tamada/tap/heatman-blue?logo=homebrew)](https://github.com/tamada/homebrew-tap)
 {{< /keywordList >}}
