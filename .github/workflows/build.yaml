@@ -6,6 +6,8 @@ on:
 jobs:
   build:
     runs-on: ${{ matrix.os }}
+    env:
+      CARGO_LLVM_COV_VERSION: 0.9.4
     strategy:
       matrix:
         os:
@@ -14,7 +16,7 @@ jobs:
           - macOS-latest
     steps:
       - name: checkout
-        uses: actions/checkout@v6
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
 
       - name: setup rust
         run: |
@@ -25,16 +27,28 @@ jobs:
           cargo clippy --all-targets --all-features -- -D warnings
           cargo build --release
 
-      - name: Install cargo-llvm-cov
-        uses: taiki-e/install-action@cargo-llvm-cov
+      - name: Cache cargo-llvm-cov
+        id: cache-cargo-llvm-cov
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cargo/bin/cargo-llvm-cov
+          key: cargo-llvm-cov-${{ env.CARGO_LLVM_COV_VERSION }}-${{ runner.os }}-${{ runner.arch }}
         if: matrix.os == 'ubuntu-latest'
+
+      - name: Install llvm-tools-preview
+        run: rustup component add llvm-tools-preview
+        if: matrix.os == 'ubuntu-latest'
+
+      - name: Install cargo-llvm-cov
+        run: cargo install cargo-llvm-cov --version ${{ env.CARGO_LLVM_COV_VERSION }} --locked
+        if: matrix.os == 'ubuntu-latest' && steps.cache-cargo-llvm-cov.outputs.cache-hit != 'true'
         
       - name: Generate code coverage
         run: cargo llvm-cov --workspace --lcov --output-path coverage.lcov
         if: matrix.os == 'ubuntu-latest'
         
       - name: coveralls
-        uses: coverallsapp/github-action@v2
+        uses: coverallsapp/github-action@8d6379e14d29928660c4ba802d8e85393440b329 # v2.3.8
         with:
           github-token: ${{ secrets.github_token }}
           path-to-lcov: coverage.lcov
