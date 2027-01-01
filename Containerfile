@@ -6,7 +6,7 @@ RUN    cargo build --release
 
 FROM debian:bookworm-slim
 
-ARG VERSION=0.1.0
+ARG VERSION=0.2.0
 
 LABEL   org.opencontainers.image.source=https://github.com/tamada/heatman \
         org.opencontainers.image.version=${VERSION} \

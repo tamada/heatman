@@ -27,5 +27,6 @@ for i in README.md docs/content/_index.md ; do
 done
 # sed -e "s#version = \".*\"#version = \"${VERSION}\"#g" docs/config.toml > a ; mv a docs/config.toml
 sed "s/^version = \".*\"/version = \"${VERSION}\"/g" Cargo.toml > a && mv a Cargo.toml
+sed "s/^ARG VERSION=.*/ARG VERSION=${VERSION}/" Containerfile > a && mv a Containerfile
 
 echo "Replace version from \"${PREV_VERSION}\" to \"${VERSION}\""
