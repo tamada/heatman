@@ -218,7 +218,6 @@ jobs:
           images: quay.io/tama5/${{ github.event.repository.name }}
           tags: |
             type=raw,value=latest
-            type=sha,prefix=,suffix=,format=short
             type=raw,value=${{ needs.publish.outputs.version }}
           # Without this, the label takes the first tag, which is `latest`.
           labels: |
