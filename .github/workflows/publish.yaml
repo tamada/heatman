@@ -10,36 +10,23 @@ permissions:
   contents: write
 
 jobs:
-  setup:
-    runs-on: ubuntu-latest
+  # Tags main and opens a draft release. The version is read from the head branch
+  # (release/vX.Y.Z), and comes back in two forms:
+  #   outputs.version  0.2.0   for naming the artifacts
+  #   outputs.tag      v0.2.0  for addressing the release
+  start:
     if: startsWith(github.head_ref, 'release/v') && github.event.pull_request.merged == true
-    outputs:
-      appname: heatman
-      tag: ${{ steps.vars.outputs.tag }}
-      upload_url: ${{ steps.create_release.outputs.upload_url }}
-    steps:
-      - name: Git Tag Name
-        id: vars
-        run: |
-          echo "tag=${GITHUB_HEAD_REF##*/v}" >> $GITHUB_OUTPUT
-
-      - name: Create release
-        id: create_release
-        uses: marvinpinto/action-automatic-releases@d68defdd11f9dcc7f52f35c1b7c236ee7513bcc1 # latest (v1.2.1 + 3 commits)
-        with:
-          repo_token: ${{ secrets.GITHUB_TOKEN }}
-          automatic_release_tag: v${{ steps.vars.outputs.tag }}
-          title: Release v${{ steps.vars.outputs.tag }}
-          draft: false
-          prerelease: false
+    uses: tamada/.github/.github/workflows/release-start.yaml@d62cfdcbe7cab61d5defe72e9ce36996ee7aece0 # v1.3.0
+    permissions:
+      contents: write
 
   documents:
     runs-on: ubuntu-latest
-    needs: setup
+    needs: start
     outputs:
-      appname: ${{ needs.setup.outputs.appname }}
-      tag: ${{ needs.setup.outputs.tag }}
-      upload_url: ${{ needs.setup.outputs.upload_url }}
+      appname: ${{ needs.start.outputs.appname }}
+      version: ${{ needs.start.outputs.version }}
+      tag: ${{ needs.start.outputs.tag }}
     steps:
       - name: Checkout
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
@@ -74,6 +61,7 @@ jobs:
     needs: documents
     outputs:
       appname: ${{ needs.documents.outputs.appname }}
+      version: ${{ needs.documents.outputs.version }}
       tag: ${{ needs.documents.outputs.tag }}
     strategy:
       matrix:
@@ -81,32 +69,32 @@ jobs:
           - os: ubuntu-latest
             target: aarch64-unknown-linux-gnu
             artifact_name: ${{ needs.documents.outputs.appname }}
-            asset_name: ${{ needs.documents.outputs.appname }}-${{ needs.documents.outputs.tag }}_linux_arm64
+            asset_name: ${{ needs.documents.outputs.appname }}-${{ needs.documents.outputs.version }}_linux_arm64
             ext: ''
           - os: ubuntu-latest
             target: x86_64-unknown-linux-gnu
             artifact_name: ${{ needs.documents.outputs.appname }}
-            asset_name: ${{ needs.documents.outputs.appname }}-${{ needs.documents.outputs.tag }}_linux_amd64
+            asset_name: ${{ needs.documents.outputs.appname }}-${{ needs.documents.outputs.version }}_linux_amd64
             ext: ''
           - os: windows-latest
             target: aarch64-pc-windows-gnullvm
             artifact_name: ${{ needs.documents.outputs.appname }}.exe
-            asset_name: ${{ needs.documents.outputs.appname }}-${{ needs.documents.outputs.tag }}_windows_arm64
+            asset_name: ${{ needs.documents.outputs.appname }}-${{ needs.documents.outputs.version }}_windows_arm64
             ext: '.exe'
           - os: windows-latest
             target: x86_64-pc-windows-gnu
             artifact_name: ${{ needs.documents.outputs.appname }}.exe
-            asset_name: ${{ needs.documents.outputs.appname }}-${{ needs.documents.outputs.tag }}_windows_amd64
+            asset_name: ${{ needs.documents.outputs.appname }}-${{ needs.documents.outputs.version }}_windows_amd64
             ext: '.exe'
           - os: macos-latest
             target: aarch64-apple-darwin
             artifact_name: ${{ needs.documents.outputs.appname }}
-            asset_name: ${{ needs.documents.outputs.appname }}-${{ needs.documents.outputs.tag }}_darwin_arm64
+            asset_name: ${{ needs.documents.outputs.appname }}-${{ needs.documents.outputs.version }}_darwin_arm64
             ext: ''
           - os: macos-latest
             target: x86_64-apple-darwin
             artifact_name: ${{ needs.documents.outputs.appname }}
-            asset_name: ${{ needs.documents.outputs.appname }}-${{ needs.documents.outputs.tag }}_darwin_amd64
+            asset_name: ${{ needs.documents.outputs.appname }}-${{ needs.documents.outputs.version }}_darwin_amd64
             ext: ''
     steps:
       - name: Checkout
@@ -119,7 +107,7 @@ jobs:
         id: vars
         shell: bash
         run: |
-          DIR=$(echo "${{ needs.documents.outputs.appname }}-${{ needs.documents.outputs.tag }}")
+          DIR=$(echo "${{ needs.documents.outputs.appname }}-${{ needs.documents.outputs.version }}")
           echo "dir=$DIR" >> $GITHUB_OUTPUT
 
       - name: Setup Zig
@@ -144,16 +132,14 @@ jobs:
           cp target/${{ matrix.target }}/release/${{ matrix.artifact_name }} dist/$DIST/$DIR/heatman${{ matrix.ext}}
           tar cvfz dist/${{ matrix.asset_name }}.tar.gz -C dist/$DIST $DIR
 
-      - name: Upload release assets
-        id: upload-release-assets
-        uses: actions/upload-release-asset@64e5e85fc528f162d7ba7ce2d15a3bb67efb3d80 # v1.0.1
+      - name: Upload the asset to the draft release
+        shell: bash
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        with:
-          asset_path: dist/${{ matrix.asset_name }}.tar.gz
-          asset_name: ${{ matrix.asset_name }}.tar.gz
-          asset_content_type: application/x-gzip
-          upload_url: ${{ needs.documents.outputs.upload_url }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ needs.documents.outputs.tag }}
+        run: |
+          gh release upload "$TAG" "dist/${{ matrix.asset_name }}.tar.gz" --clobber
 
   publish_to_crates_io:
     runs-on: ubuntu-latest
@@ -162,9 +148,6 @@ jobs:
       id-token: write
 
     needs: publish
-    outputs:
-      appname: ${{ needs.publish.outputs.appname }}
-      tag: ${{ needs.publish.outputs.tag }}
     steps:
       - name: Checkout
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
@@ -206,7 +189,7 @@ jobs:
           tags: |
             type=raw,value=latest
             type=sha,prefix=,suffix=,format=short
-            type=raw,value=${{ needs.publish.outputs.tag }}
+            type=raw,value=${{ needs.publish.outputs.version }}
 
       - name: Checkout the project
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
@@ -222,3 +205,15 @@ jobs:
           labels: ${{ steps.meta.outputs.labels }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
+
+  # Takes the draft off after everything else has succeeded. Publishing with the
+  # token of the GitHub App, instead of GITHUB_TOKEN, makes the `release: published`
+  # event start notify-publish.yaml.
+  finish:
+    needs: [start, publish, publish_to_crates_io, docker]
+    uses: tamada/.github/.github/workflows/release-finish.yaml@d62cfdcbe7cab61d5defe72e9ce36996ee7aece0 # v1.3.0
+    with:
+      tag: ${{ needs.start.outputs.tag }}
+    permissions:
+      contents: write
+    secrets: inherit
